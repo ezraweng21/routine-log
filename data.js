@@ -79,6 +79,7 @@ const DATA = {
     wrist:['NHS wrist guidance','https://www.nhs.uk/symptoms/hand-pain/wrist-pain/'],
     food:['Children’s Colorado sports nutrition','https://www.childrenscolorado.org/just-ask-childrens/articles/nutrition-truths-for-growing-athletes/'],
     macros:['USDA FoodData Central','https://fdc.nal.usda.gov/'],
+    weight:['AAP teen weight guidance','https://www.healthychildren.org/English/healthy-living/sports/Pages/Weigh-Ins-Weight-Gain-Rules-for-Teen-Athletes.aspx'],
     mobility:['Mayo Clinic stretching','https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/stretching/art-20047931'],
     sleep:['CDC teen sleep','https://www.cdc.gov/healthy-schools/sleep/'],
     shift:['Seattle Children’s bedtime advice','https://www.seattlechildrens.org/healthy-tides/smooth-milestone-transitions-for-the-new-school-year/']

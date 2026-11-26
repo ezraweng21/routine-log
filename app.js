@@ -4,7 +4,7 @@ const KEY = 'routine-log.v1';
 const dayNames = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 const dayCodes = ['MO','TU','WE','TH','FR','SA','SU'];
 const mealSlots = ['Breakfast','Lunch','Snack','Dinner'];
-const views = ['today','workout','food','mobility','sleep','reminders','history'];
+const views = ['today','workout','food','check-in','mobility','sleep','reminders','history'];
 const timeFormat = new Intl.DateTimeFormat(undefined, {hour:'numeric',minute:'2-digit'});
 const longDate = new Intl.DateTimeFormat(undefined, {weekday:'long',month:'long',day:'numeric'});
 const main = document.querySelector('#content');
@@ -23,16 +23,15 @@ const defaultReminders = [
   {id:'rem-lift',name:'Home workout',time:'17:00',days:[0,2],on:false},
   {id:'rem-mobility',name:'Take a mobility break',time:'16:30',days:[1,3],on:false}
 ];
-const blankDay = () => ({type:null,checks:[],workout:[],meals:{},mobility:[],mobilityDone:false,sleep:{bed:'',wake:''}});
+const blankDay = () => ({type:null,checks:[],workout:[],meals:{},mobility:[],mobilityDone:false,sleep:{bed:'',wake:''},checkIn:emptyCheckIn(),foodLog:[]});
 const defaults = () => ({version:1,week:['school','school','school','school','school','off','off'],days:{},
-  habits:structuredClone(defaultHabits),reminders:structuredClone(defaultReminders),custom:[],
+  habits:structuredClone(defaultHabits),reminders:structuredClone(defaultReminders),custom:[],recipes:[],checkInUnit:'lb',
   upper:false,unit:'lb',sleepPlan:{...DATA.sleepPresets.middle}});
 
 let storageIssue = false;
 let state = loadState();
 let focusDate = dateId(new Date());
 let view = 'today';
-let foodTab = 'Breakfast';
 let groupFilter = 'All groups';
 let toastTimer;
 
@@ -61,6 +60,9 @@ function normalize(raw) {
   base.week = base.week.map((t,i) => safeType(raw.week?.[i]) ? raw.week[i] : t);
   base.upper = raw.upper === true;
   base.unit = raw.unit === 'kg' ? 'kg' : 'lb';
+  base.checkInUnit = raw.checkInUnit === 'kg' ? 'kg' : 'lb';
+  base.recipes = normalizeRecipes(raw.recipes);
+  const availableRecipes = recipes(base.recipes);
   if (isObject(raw.sleepPlan)) {
     for (const field of ['shutdown','bed','wake']) if (validTime(raw.sleepPlan[field])) base.sleepPlan[field]=raw.sleepPlan[field];
   }
@@ -95,12 +97,14 @@ function normalize(raw) {
       return {id:ex.id,target:ex.target===1?1:2,sets};
     },150);
     for (const slot of mealSlots) {
-      const choice=DATA.meals.find(m=>m[0]===data.meals?.[slot] && m[1]===slot);
+      const choice=availableRecipes.find(m=>m[0]===data.meals?.[slot] && m[1]===slot);
       if (choice) next.meals[slot]=choice[0];
     }
     next.mobility = [...new Set(list(data.mobility).filter(m => mobilityIds.has(m)))];
     next.mobilityDone = data.mobilityDone === true && next.mobility.length > 0;
     next.sleep = {bed:timeOrBlank(data.sleep?.bed),wake:timeOrBlank(data.sleep?.wake)};
+    next.checkIn = normalizeCheckIn(data.checkIn);
+    next.foodLog = normalizeFoodLog(data.foodLog);
     base.days[date] = next;
   }
   return base;
@@ -150,7 +154,7 @@ function catalog() {
     ...state.custom.map(e=>({...e,range:'',cue:''}))];
 }
 function exercise(id) { return catalog().find(e=>e.id===id); }
-function meal(id) { return DATA.meals.find(m=>m[0]===id); }
+function meal(id) { return recipes().find(m=>m[0]===id); }
 function pastSets(id) {
   for(const d of Object.keys(state.days).filter(d=>d<focusDate).sort().reverse()) {
     const sets=day(d).workout.find(e=>e.id===id)?.sets;
@@ -184,7 +188,7 @@ function render() {
     else b.removeAttribute('aria-current');
   });
   const warning = storageIssue ? '<p class="hint warm">Browser storage could not be read or written. Export a backup from History to keep this session.</p>':'';
-  main.innerHTML=warning + ({today:renderToday,workout:renderWorkout,food:renderFood,mobility:renderMobility,sleep:renderSleep,reminders:renderReminders,history:renderHistory}[view]());
+  main.innerHTML=warning + ({today:renderToday,workout:renderWorkout,food:renderFood,'check-in':renderCheckIn,mobility:renderMobility,sleep:renderSleep,reminders:renderReminders,history:renderHistory}[view]());
 }
 function switchView(next) {
   if (!views.includes(next)) return;
@@ -214,7 +218,8 @@ function renderToday() {
   const plannedMeals=Object.keys(log.meals).length;
   const routines=[
     ['Workout','workout',countSets(log)?`${countSets(log)} sets logged`:log.workout.length?'Session planned':'Pick a session'],
-    ['Food','food',plannedMeals?`${plannedMeals} meal picks`:'Choose meals'],
+    ['Check-in','check-in',checkInCardSummary(log.checkIn)],
+    ['Food','food',log.foodLog.length ? log.foodLog.length+' entries logged' : plannedMeals?`${plannedMeals} meal picks`:'Choose meals'],
     ['Mobility','mobility',log.mobilityDone?'Done':log.mobility.length?`${log.mobility.length} moves picked`:'Choose a short routine'],
     ['Sleep','sleep',log.sleep.bed||log.sleep.wake?'Night logged':`Target ${localClock(state.sleepPlan.bed)}`]
   ];
@@ -280,27 +285,6 @@ function renderWorkout() {
     ${links('strength','wrist')}</section></div></div>`;
 }
 
-function renderFood() {
-  const d=day();
-  const current=d.meals[foodTab];
-  const picks=mealSlots.map(slot=>{
-    const m=meal(d.meals[slot]);
-    return `<div class="list-row"><div><span class="micro">${slot}</span><p><b>${m?esc(m[2]):'Choose a meal'}</b></p></div>${m?button('Clear','clear-meal',slot,'small'):button('Browse','food-tab',slot,'small')}</div>`;
-  }).join('');
-  const library=DATA.meals.filter(m=>m[1]===foodTab).map(m=>{
-    const [id,,name,cue,n]=m;
-    return `<article class="recipe ${current===id?'selected':''}"><h3>${esc(name)}</h3><p>${esc(cue)}</p>
-    ${n?`<div class="macro"><span>~${n[0]} kcal</span><span>${n[1]} g protein</span><span>${n[2]} g carbs</span><span>${n[3]} g fat</span></div>`:''}
-    <button type="button" class="btn small ${current===id?'':'primary'}" data-action="choose-meal" data-id="${id}" ${current===id?'disabled':''}>${current===id?'Selected':'Choose meal'}</button></article>`;
-  }).join('');
-  return `${head('Food','Save meal choices for this date. Use the recipes for ideas and portions.',button('Food reminder','routine-reminder','rem-pack'))}${dateNav()}
-  <div class="grid"><section class="card"><div class="card-head"><h2>Meal library</h2></div>
-    <div class="filters">${mealSlots.map(s=>`<button type="button" class="btn small" data-action="food-tab" data-id="${s}" aria-pressed="${s===foodTab}">${s}</button>`).join('')}</div>
-    <div class="menu-grid">${library}</div><p class="note">Macros are estimates per serving. School lunch varies by portions and menu.</p>${links('food','macros')}</section>
-    <div class="stack"><section class="card"><div class="card-head"><h2>Your picks</h2></div>${picks}</section>
-    <section class="hint"><b>Food guidelines</b><p class="compact">Keep school lunch if it works. Pick an easy breakfast and a packable snack. On club days, eat it before the club. Use the smoothie or yogurt if soft food is still needed and follow your dental instructions.</p></section></div></div>`;
-}
-
 function renderMobility() {
   const d=day();
   return `${head('Mobility','Do it on its own whenever you want a short movement break.',button('Mobility reminder','routine-reminder','rem-mobility'))}${dateNav()}
@@ -360,13 +344,13 @@ function renderReminders() {
     </section></div></div>`;
 }
 
-function populated(d) { return !!(d.type||d.checks.length||d.workout.length||Object.keys(d.meals).length||d.mobility.length||d.sleep.bed||d.sleep.wake); }
+function populated(d) { return !!(d.type||d.checks.length||d.workout.length||Object.keys(d.meals).length||d.mobility.length||d.sleep.bed||d.sleep.wake||hasCheckIn(d.checkIn)||d.foodLog.length); }
 function renderHistory() {
   const dates=Object.keys(state.days).filter(id=>populated(day(id))).sort().reverse();
   const rows=dates.map(id=>{
     const d=day(id);
     const completion=d.checks.length;
-    return `<tr><td><b>${esc(longDate.format(fromId(id)))}</b><br><span class="micro">${id} · ${DATA.types[typeFor(id)].name}</span></td><td>${completion} done</td><td>${countSets(d)} sets</td><td>${[d.mobilityDone?'Mobility done':'',d.sleep.bed||d.sleep.wake?'Sleep logged':'',Object.keys(d.meals).length?'Meals picked':''].filter(Boolean).join(' · ')||'—'}</td><td>${button('Open','open-history',id,'small')}</td></tr>`;
+    return `<tr><td><b>${esc(longDate.format(fromId(id)))}</b><br><span class="micro">${id} · ${DATA.types[typeFor(id)].name}</span></td><td>${completion} done</td><td>${countSets(d)} sets</td><td>${[d.mobilityDone?'Mobility done':'',d.sleep.bed||d.sleep.wake?'Sleep logged':'',d.foodLog.length?'Food logged':Object.keys(d.meals).length?'Meals picked':'',hasCheckIn(d.checkIn)?'Check-in saved':''].filter(Boolean).join(' · ')||'—'}</td><td>${button('Open','open-history',id,'small')}</td></tr>`;
   }).join('');
   return `${head('History & backup','Review past dates, export your sets, or move a backup to another browser.','',false)}
   <div class="stack"><section class="card"><div class="card-head"><h2>Saved dates</h2></div>${rows?`<div class="table-wrap"><table class="history-table"><thead><tr><th>Date</th><th>Must-dos</th><th>Workout</th><th>Other logs</th><th><span aria-label="Open date"></span></th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p class="empty">Your dates appear here when you save a choice or log something.</p>'}</section>
@@ -505,10 +489,11 @@ document.addEventListener('click',e=>{
   if(!btn||btn.disabled) return;
   if(btn.dataset.view) { switchView(btn.dataset.view); return; }
   const action=btn.dataset.action, id=btn.dataset.id??'';
+  if(handleTrackingAction(action,id)) return;
   switch(action){
     case 'close-dialog': pendingBackup=null; dialog.close(); break;
     case 'move-date': focusDate=plusDays(focusDate,Number(id)); render(); break;
-    case 'pick-date': if(validDate(id)) {focusDate=id; render(); document.querySelector('.day[aria-pressed="true"]')?.focus({preventScroll:true});} break;
+    case 'pick-date': if(validDate(id)) {focusDate=id; render(); (document.querySelector('.day[aria-pressed="true"]')??document.querySelector('#date-picker'))?.focus({preventScroll:true});} break;
     case 'today-date': focusDate=todayId(); render(); break;
     case 'open-history': if(validDate(id)) {focusDate=id; switchView('today');} break;
     case 'reset-type': changeDay().type=null; saveAndRender('Weekly default restored.'); break;
@@ -537,10 +522,6 @@ document.addEventListener('click',e=>{
       if(entry) entry.sets=entry.sets.filter(s=>s.id!==setId);
       dialog.close(); saveAndRender('Set removed.'); break;
     }
-    case 'food-tab': if(mealSlots.includes(id)) {
-      foodTab=id; render();
-      document.querySelector('.filters [aria-pressed="true"]')?.focus({preventScroll:true});
-    } break;
     case 'choose-meal': {
       const m=meal(id); if(m){changeDay().meals[m[1]]=id; saveAndRender('Meal saved.');} break;
     }
@@ -574,6 +555,12 @@ document.addEventListener('click',e=>{
   }
 });
 
+document.addEventListener('input',e=>{
+  if(e.target.id!=='recipe-search')return;
+  recipeQuery=e.target.value;
+  document.querySelector('#recipe-results').innerHTML=renderRecipeResults();
+});
+
 document.addEventListener('change',async e=>{
   const el=e.target;
   if(el.id==='date-picker'&&validDate(el.value)) {focusDate=el.value; render(); document.querySelector('#date-picker')?.focus({preventScroll:true}); return;}
@@ -605,6 +592,9 @@ document.addEventListener('submit',e=>{
   const name=clean(data.get('name'));
   let message='';
   switch(kind){
+    case 'check-in': message=saveCheckIn(data); if(!message)return; break;
+    case 'log-food': message=saveFoodEntry(data,id); if(!message)return; break;
+    case 'edit-recipe': message=saveRecipe(data,id); if(!message)return; break;
     case 'habit': {
       if(!name) return;
       const scope=data.get('scope');

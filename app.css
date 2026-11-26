@@ -10,3 +10,19 @@ main{width:100%;max-width:1230px;margin:0 auto;padding:36px clamp(20px,4vw,55px)
 @media(max-width:960px){.shell{grid-template-columns:162px minmax(0,1fr)}.sidebar{padding:24px 12px}.brand{font-size:1rem;gap:6px;padding:0 3px}.grid{grid-template-columns:1fr}.equal{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.shell{display:block}.sidebar{position:static;min-height:0;padding:12px 12px 10px}.brand{margin-bottom:8px;padding:0 5px;font-size:1.08rem}.mark{height:26px;width:26px;padding:6px}.sidebar nav{display:flex;gap:4px;overflow:auto;padding:2px 1px 3px;scrollbar-width:thin}.sidebar nav button{white-space:nowrap;min-height:35px;padding:6px 9px;font-size:.88rem}.local-info{display:none}main{padding:23px 13px 34px}.page-head{margin-bottom:15px}.equal{grid-template-columns:1fr}.card{padding:13px}.week{gap:4px}.day span{font-size:.74rem}.day strong{font-size:1rem}.date-nav .today-date{margin-left:0}.set-form{gap:5px}.set-form .btn{padding-left:8px;padding-right:8px}.menu-grid{gap:8px}.recipe{padding:10px}}
 @media(max-width:420px){.menu-grid{grid-template-columns:1fr}.set-row{grid-template-columns:26px 1fr auto}}
+
+textarea {color:inherit;font:inherit;resize:vertical}
+.reading {font-size:clamp(1.8rem,5vw,2.6rem);font-weight:750;line-height:1.15;letter-spacing:-.035em;margin-bottom:.35rem}
+.reading small,.metric strong small {font-size:.5em;letter-spacing:0}
+.macro-grid {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.metric {display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:8px;background:var(--soft);min-width:0}
+.metric > span {font-size:.84rem;font-weight:650;color:var(--muted)}
+.metric strong {font-size:clamp(1.1rem,3vw,1.55rem);overflow-wrap:anywhere;line-height:1.2}
+.metric > small {font-size:.74rem;line-height:1.3}
+.food-slot {margin:10px 0 0;padding-top:4px}
+.food-slot > h3 {color:var(--green);padding-top:5px}
+.food-slot .macro {margin-top:4px}
+.recipe p.micro {font-size:.84rem;flex:none}
+.nutrition-fields {border:1px solid var(--line);border-radius:8px;margin:0;padding:8px 10px 10px;min-width:0}
+.nutrition-fields legend {padding:0 5px;font-weight:650}
+@media(max-width:440px){.macro-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
