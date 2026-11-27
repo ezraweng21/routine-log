@@ -26,12 +26,18 @@ function route() {
     main.focus();
     return;
   }
-  const [tab, part, sub] = location.hash.slice(1).split('/');
+  const [tab, part, sub, detail] = location.hash.slice(1).split('/');
   collection =
     tab === 'library' &&
-    ((part === 'strength' && (sub === 'exercises' || Object.hasOwn(splitPlans, sub))) ||
+    ((part === 'strength' &&
+      (sub === 'exercises' || sub === 'calisthenics' || Object.hasOwn(splitPlans, sub))) ||
       (part === 'recipes' && (sub === 'all' || Object.hasOwn(cookbooks, sub))))
       ? sub
+      : '';
+  trainingDetail =
+    (collection === 'calisthenics' && Object.hasOwn(skillPaths, detail)) ||
+    (Object.hasOwn(splitPlans, collection) && Object.hasOwn(trainingPlaces, detail))
+      ? detail
       : '';
   view = ['routines', 'log', 'reminders', 'history'].includes(tab) ? tab : 'library';
   subject = view === 'library' && (Object.hasOwn(subjects, part) || part === 'saved') ? part : '';
@@ -82,6 +88,13 @@ function useEntry(id) {
   }
   closeEditor();
   go('log/' + (e.subject === 'sleep' && ['interrupt', 'caffeine'].includes(e.id) ? 'checkin' : e.subject));
+}
+function openWorkoutDate(title, kind, id) {
+  const single = kind === 'skill-date';
+  openDialog(
+    title,
+    `<form class="stack" data-form="${kind}" data-id="${esc(id)}"><label class="field-label">Workout date<input class="input" type="date" name="date" value="${focusDate}" required></label><p class="note">Record your sets in the workout log as you complete them.</p>${dialogButtons(single ? 'Add drill to workout' : 'Add exercises')}</form>`
+  );
 }
 function setDate(id) {
   if (validDate(id)) {
@@ -159,20 +172,49 @@ document.addEventListener('click', (event) => {
     case 'guide':
       openDialog(subjects[id].name + ' guide', sectionGuide(id));
       break;
+    case 'split-swap':
+      openSwap(id);
+      break;
+    case 'choose-swap': {
+      const [key, place, index, position, choice] = id.split('/');
+      const session = splitSession(key, place, index),
+        slot = session?.slots[position];
+      if (!slot?.options.includes(choice) || (choice !== slot.id && session.ids.includes(choice))) return;
+      if (choice === slot.base) delete state.splitChoices[slot.slotKey];
+      else state.splitChoices[slot.slotKey] = choice;
+      closeEditor();
+      saveAndRender('Movement updated.');
+      document
+        .querySelector(`[data-action="split-swap"][data-id="${slot.slotKey}"]`)
+        ?.focus({ preventScroll: true });
+      break;
+    }
+    case 'skill-focus':
+    case 'skill-achieve': {
+      const [key, ref] = id.split('/');
+      changeSkill(key, ref, action);
+      break;
+    }
+    case 'skill-practice': {
+      const [key, ref] = id.split('/');
+      if (!skillEntry(key, ref)) return;
+      openWorkoutDate(exercise(ref).name, 'skill-date', id);
+      break;
+    }
     case 'use-split':
     case 'draft-split': {
-      const [key, index] = id.split('/'),
-        item = splitPlans[key]?.days[Number(index)];
-      if (!item) return;
-      const [title, ids] = item;
+      const [key, place, index] = id.split('/'),
+        session = splitSession(key, place, index);
+      if (!session) return;
+      const { title, ids } = session;
       if (action === 'draft-split') {
-        buildDraft('', '', { name: splitPlans[key].name + ' · ' + title, ids });
+        buildDraft('', '', {
+          name: splitPlans[key].name + ' · ' + trainingPlaces[place] + ' · ' + title,
+          ids
+        });
         break;
       }
-      openDialog(
-        'Use ' + title,
-        `<form class="stack" data-form="split-date" data-id="${esc(id)}"><label class="field-label">Workout date<input class="input" type="date" name="date" value="${focusDate}" required></label><p class="note">Add these exercises to your workout. Record sets as you complete them.</p>${dialogButtons('Add exercises')}</form>`
-      );
+      openWorkoutDate(title + ' · ' + trainingPlaces[place], 'split-date', id);
       break;
     }
     case 'use-entry':
@@ -627,14 +669,16 @@ document.addEventListener('submit', (event) => {
       message = 'Exercise saved.';
       break;
     }
+    case 'skill-date':
     case 'split-date': {
-      const [key, index] = id.split('/'),
-        item = splitPlans[key]?.days[Number(index)],
+      const [key, part, index] = id.split('/'),
         date = data.get('date');
-      if (!item || !validDate(date)) return;
+      const ids =
+        kind === 'skill-date' ? (skillEntry(key, part) ? [part] : null) : splitSession(key, part, index)?.ids;
+      if (!ids || !validDate(date)) return;
       focusDate = date;
       const workouts = changeDay().workout;
-      for (const exerciseId of item[1])
+      for (const exerciseId of ids)
         if (!workouts.some((e) => e.id === exerciseId)) workouts.push({ id: exerciseId, sets: [] });
       savedGo('log/strength', 'Workout ready for ' + checkInDateLabel(date) + '.');
       return;
@@ -648,12 +692,14 @@ document.addEventListener('submit', (event) => {
       const [eid, sid] = id.split('/'),
         ex = day().workout.find((e) => e.id === eid),
         prev = ex?.sets.find((s) => s.id === sid);
-      const reps = Number(data.get('reps')),
+      const metric = setMetric(eid),
+        amount = Number(data.get(metric)),
         weight = data.get('weight') === '' ? null : Number(data.get('weight'));
-      if (!ex || !isRep(reps) || !isWeight(weight) || (kind === 'edit-set' && !prev)) return;
+      if (!ex || !validSetAmount(metric, amount) || !isWeight(weight) || (kind === 'edit-set' && !prev))
+        return;
       const set = {
         id: sid || newId(),
-        reps,
+        [metric]: amount,
         weight,
         unit: prev ? (data.get('unit') === 'kg' ? 'kg' : 'lb') : state.unit
       };

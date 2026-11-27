@@ -168,7 +168,7 @@ const splitPlans = {
     cover: 'dbcurl',
     tag: 'Three-session rotation',
     desc: 'Pair chest with back, shoulders with arms, and legs with core. Presses and pulls also work your arms during the chest-and-back session.',
-    fit: 'Choose this layout if you enjoy a dedicated shoulder-and-arm session. Chest and back work best here when you include both a row and a vertical pull. This is an adapted gym example.',
+    fit: 'Choose this layout if you enjoy a dedicated shoulder-and-arm session. Chest and back work best here when you include both a row and a vertical pull.',
     days: [
       ['Chest & back', ['db-bench', 'cable-row', 'latpull', 'incpush']],
       ['Shoulders & arms', ['dbpress', 'raise', 'rearfly', 'dbcurl', 'triceps']],
@@ -256,22 +256,29 @@ function recentCoverage() {
   );
 }
 function splitNavigation() {
-  return `<nav class="tabs" aria-label="Strength sections"><a href="#library/strength" ${collection !== 'exercises' ? 'aria-current="page"' : ''}>Training splits</a><a href="#library/strength/exercises" ${collection === 'exercises' ? 'aria-current="page"' : ''}>Exercise library</a></nav>`;
+  return `<nav class="tabs" aria-label="Strength sections"><a href="#library/strength" ${collection !== 'exercises' && collection !== 'calisthenics' ? 'aria-current="page"' : ''}>Training splits</a><a href="#library/strength/calisthenics" ${collection === 'calisthenics' ? 'aria-current="page"' : ''}>Calisthenics</a><a href="#library/strength/exercises" ${collection === 'exercises' ? 'aria-current="page"' : ''}>Exercise library</a></nav>`;
 }
 function splitIndex() {
   return `<div class="editor-note"><h2>Which split should I use?</h2><p>For two or three lifting days, start with full-body A/B. Each visit covers both halves of the body, so a missed visit still leaves you with a balanced session. In studies of adults, splits and full-body training produced similar gains when total training volume was matched. <a href="${splitStudy}" target="_blank" rel="noopener">Read the research ↗</a></p></div>
  <div class="split-grid">${Object.entries(splitPlans)
    .map(
      ([id, p]) =>
-       `<a class="split-tile" href="#library/strength/${id}"><div class="split-art"><img alt="" src="assets/exercises/${movementArt[p.cover]}-tension.png"></div><div><small>${p.tag}</small><h2>${p.name}</h2><p>${p.desc}</p></div><span aria-hidden="true">→</span></a>`
+       `<article class="split-tile"><div class="split-art"><img alt="" src="assets/exercises/${movementArt[p.cover]}-tension.png"></div><div><small>${p.tag}</small><h2><a class="split-name" href="#library/strength/${id}">${p.name}</a></h2><p>${p.desc}</p>${settingPicker(id, null)}</div></article>`
    )
    .join('')}</div><p class="credit">Exercise illustrations · ${everCredit}</p>`;
 }
-function splitDetail(key) {
+function splitDetail(key, place) {
   const p = splitPlans[key],
-    scores = tally(p.days.flatMap(([, ids]) => ids.map((id) => [id, 1])));
-  return `<p class="split-intro">${p.fit}</p><p class="note">For beginners, practice the movements with a light load. A starting range for youth is 1–2 sets of 8–12 controlled reps with qualified feedback on technique. Stop a movement that causes pain. <a href="${trainingGuide}" target="_blank" rel="noopener">AAP training guide ↗</a></p>
- <div class="session-grid">${p.days.map(([name, ids], i) => `<section class="session-page"><h2>${esc(name)}</h2><ol>${ids.map((id) => `<li><button data-action="entry" data-id="${id}">${esc(exercise(id).name)}</button><small>${esc(regionText(muscleWork[id].primary))}</small></li>`).join('')}</ol><div class="buttons">${button('Use this workout', 'use-split', key + '/' + i, 'primary')}${button('Customize routine', 'draft-split', key + '/' + i)}</div></section>`).join('')}</div>
+    sessions = p.days.map((_, i) => splitSession(key, place, i)),
+    scores = tally(sessions.flatMap((session) => session.ids.map((id) => [id, 1])));
+  return `${settingPicker(key, place)}<p class="gear-note">${place === 'home' ? 'Home kit · Bodyweight, pull-up bar, dip bars, 15 lb dumbbells and an adjustable straight barbell.' : 'Gym kit · Dumbbells, benches, cables and machines.'}</p>
+ <div class="session-grid">${sessions
+   .map(({ title, slots }, i) => {
+     const ref = `${key}/${place}/${i}`;
+     return `<section class="session-page"><h2>${esc(title)}</h2><ol>${slots.map(({ id, options, slotKey }) => `<li><div class="movement-line"><button data-action="entry" data-id="${id}">${esc(exercise(id).name)}</button>${options.length > 1 ? `<button class="swap-link" data-action="split-swap" data-id="${slotKey}" aria-label="Swap ${esc(exercise(id).name)}">Swap</button>` : ''}</div><small>${esc(equipment[id] || 'Bodyweight')} · ${esc(regionText(muscleWork[id].primary))}</small></li>`).join('')}</ol><div class="buttons">${button('Use this workout', 'use-split', ref, 'primary')}${button('Customize routine', 'draft-split', ref)}</div></section>`;
+   })
+   .join('')}</div>
+ <h2 class="session-advice">How to train this split</h2><p class="split-intro">${p.fit}</p><p class="note">Start light enough to control each rep. When you reach the top of your chosen range with steady form, add a small amount of weight or choose a harder variation. A starting range for youth is 1–2 sets of 8–12 controlled reps with qualified feedback on technique. For bodyweight moves you are learning, use an easier variation or begin with fewer smooth reps. Stop a movement that causes pain. <a href="${trainingGuide}" target="_blank" rel="noopener">AAP training guide ↗</a></p>
  ${frame(
    'Coverage across this rotation',
    `<div class="split-coverage">${mapImage(

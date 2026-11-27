@@ -1,5 +1,6 @@
 'use strict';
-let collection = '';
+let collection = '',
+  trainingDetail = '';
 function dishPhoto(id) {
   const p = foodPictures[id];
   return p
@@ -43,6 +44,7 @@ function recipeBody(e) {
  <p class="kitchen-note">${esc(d.tip)}</p>`;
 }
 function collectionPage() {
+  if (subject === 'strength' && collection === 'calisthenics') return renderSkills(trainingDetail);
   const strength = subject === 'strength',
     plan = strength ? splitPlans[collection] : null,
     book = !strength ? cookbooks[collection] : null;
@@ -62,5 +64,5 @@ function collectionPage() {
         : 'Choose a cookbook, or search all recipes by name or ingredient.');
   const parentLink = collection ? `#library/${subject}` : '#library';
   return `<a class="back" href="${parentLink}">← ${collection ? subjects[subject].name : 'Field guide'}</a>${pageTitle(title, intro, subject === 'recipes' ? button('Add recipe', 'recipe-edit') : collection === 'exercises' ? button('New exercise', 'custom-exercise') : '')}${strength ? splitNavigation() : collection ? booksNav() : ''}
- ${plan ? splitDetail(collection) : `${!collection ? `<div class="collection-home" id="collection-home">${strength ? splitIndex() : bookIndex()}</div>` : ''}${strength && !collection ? `<div class="section-head"><h2>Find an exercise</h2></div>` : ''}${searchBox(true)}<div id="facets"></div><div id="results"></div>`}`;
+ ${plan ? splitDetail(collection, trainingDetail === 'home' ? 'home' : 'gym') : `${!collection ? `<div class="collection-home" id="collection-home">${strength ? splitIndex() : bookIndex()}</div>` : ''}${strength && !collection ? `<div class="section-head"><h2>Find an exercise</h2></div>` : ''}${searchBox(true)}<div id="facets"></div><div id="results"></div>`}`;
 }

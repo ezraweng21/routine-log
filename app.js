@@ -44,6 +44,8 @@ const defaults = () => ({
   version: 2,
   days: {},
   habits: [],
+  skills: {},
+  splitChoices: {},
   reminders: [],
   custom: [],
   recipes: [],
@@ -105,6 +107,8 @@ function normalize(raw) {
       });
   }
   base.unit = raw.unit === 'kg' ? 'kg' : 'lb';
+  base.skills = normalizeSkills(raw.skills);
+  base.splitChoices = normalizeSplitChoices(raw.splitChoices);
   base.checkInUnit = raw.checkInUnit === 'kg' ? 'kg' : 'lb';
   base.recipes = normalizeRecipes(raw.recipes);
   const availableRecipes = recipes(base.recipes);
@@ -215,14 +219,26 @@ function normalize(raw) {
       data.workout,
       (ex) => {
         if (!exerciseIds.has(ex?.id)) return null;
+        const metric = setMetric(ex.id);
         const setIds = new Set();
         const sets = list(ex.sets)
           .filter((s) => {
-            if (!validId(s?.id) || setIds.has(s.id) || !isRep(s.reps) || !isWeight(s.weight)) return false;
+            if (
+              !validId(s?.id) ||
+              setIds.has(s.id) ||
+              !validSetAmount(metric, s[metric]) ||
+              !isWeight(s.weight)
+            )
+              return false;
             setIds.add(s.id);
             return true;
           })
-          .map((s) => ({ id: s.id, reps: s.reps, weight: s.weight, unit: s.unit === 'kg' ? 'kg' : 'lb' }));
+          .map((s) => ({
+            id: s.id,
+            [metric]: s[metric],
+            weight: s.weight,
+            unit: s.unit === 'kg' ? 'kg' : 'lb'
+          }));
         return { id: ex.id, sets };
       },
       10000
@@ -309,8 +325,16 @@ function changeDay() {
 function countSets(d) {
   return d.workout.reduce((n, e) => n + e.sets.length, 0);
 }
-function isRep(n) {
-  return Number.isInteger(n) && n >= 1 && n <= 250;
+function setMetric(id) {
+  return timedDrills.has(id) ? 'seconds' : 'reps';
+}
+function validSetAmount(metric, value) {
+  return Number.isInteger(value) && value >= 1 && value <= (metric === 'seconds' ? 3600 : 250);
+}
+function setAmountField(id, previous) {
+  const metric = setMetric(id),
+    hold = metric === 'seconds';
+  return `<label class="field-label">${hold ? 'Hold (seconds)' : 'Reps'}<input class="input" name="${metric}" type="number" required min="1" max="${hold ? 3600 : 250}" step="1" inputmode="numeric" value="${previous?.[metric] ?? ''}"></label>`;
 }
 function isWeight(n) {
   return n === null || (typeof n === 'number' && Number.isFinite(n) && n >= 0 && n <= 2000);
@@ -369,7 +393,7 @@ function saveAndRender(message) {
 }
 
 function setDescription(s) {
-  return `${s.reps} ${s.reps === 1 ? 'rep' : 'reps'} · ${s.weight === null ? 'bodyweight' : `${s.weight} ${s.unit}`}`;
+  return `${s.seconds != null ? s.seconds + ' sec' : s.reps + (s.reps === 1 ? ' rep' : ' reps')} · ${s.weight === null ? 'bodyweight' : `${s.weight} ${s.unit}`}`;
 }
 
 function workoutEntry(entry) {
@@ -389,7 +413,7 @@ function workoutEntry(entry) {
     ${prev ? `<p class="note">Last logged ${esc(longDate.format(fromId(prev.date)))} · ${esc(prev.sets.map(setDescription).join(' / '))}</p>` : ''}
     ${grouped ? `<div class="entries" aria-label="Logged sets">${grouped}</div>` : ''}
     <form class="set-form" data-form="add-set" data-id="${e.id}" aria-label="Log a set for ${esc(e.name)}">
-      <label class="field-label">Reps<input class="input" name="reps" type="number" required min="1" max="250" step="1" inputmode="numeric" value="${latest?.reps ?? ''}"></label>
+      ${setAmountField(e.id, latest)}
       <label class="field-label">Weight (${state.unit})<input class="input" name="weight" type="number" min="0" max="2000" step="any" inputmode="decimal" placeholder="Bodyweight" value="${latest?.unit === state.unit ? (latest.weight ?? '') : ''}"></label>
       <button class="btn primary" type="submit">Log set</button>
     </form></article>`;
@@ -425,7 +449,7 @@ function openSet(id) {
   openDialog(
     'Edit set',
     `<p class="muted">${esc(exercise(exId)?.name)}</p><form data-form="edit-set" data-id="${esc(id)}" class="stack">
-  <div class="form-grid"><label class="field-label">Reps<input class="input" name="reps" type="number" min="1" max="250" step="1" required value="${s.reps}"></label>
+  <div class="form-grid">${setAmountField(exId, s)}
   <label class="field-label">Weight<input class="input" name="weight" type="number" min="0" max="2000" step="any" placeholder="Bodyweight" value="${s.weight ?? ''}"></label></div>
   ${radios('Unit', 'unit', ['lb', 'kg'], s.unit)}
   ${dialogButtons('Save set', button('Remove set', 'delete-set', id, 'small danger'))}</form>`
@@ -457,7 +481,7 @@ function csvCell(value) {
   return '"' + s.replaceAll('"', '""') + '"';
 }
 function exportSets() {
-  const rows = [['Date', 'Day type', 'Muscle group', 'Exercise', 'Set', 'Reps', 'Weight', 'Unit']];
+  const rows = [['Date', 'Day type', 'Muscle group', 'Exercise', 'Set', 'Reps', 'Weight', 'Unit', 'Seconds']];
   for (const id of Object.keys(state.days).sort()) {
     for (const e of day(id).workout) {
       const ex = exercise(e.id);
@@ -471,7 +495,8 @@ function exportSets() {
             i + 1,
             s.reps,
             s.weight,
-            s.weight === null ? 'bodyweight' : s.unit
+            s.weight === null ? 'bodyweight' : s.unit,
+            s.seconds
           ])
         );
     }
