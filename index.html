@@ -1,17 +1,47 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#162822"><meta name="description" content="Track your daily routines and workout sets.">
-<title>Routine Log</title><link rel="stylesheet" href="app.css?v=2">
-<script src="data.js?v=2" defer></script>
-<script src="tracking.js?v=2" defer></script><script src="app.js?v=2" defer></script>
-</head><body>
-<a class="skip" href="#content">Skip to content</a>
-<div class="shell"><aside class="sidebar">
-<div class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Routine Log</div>
-<nav id="nav" aria-label="Routines">
-<button data-view="today" aria-current="page">Today</button><button data-view="workout">Workout</button><button data-view="food">Food</button><button data-view="check-in">Check-in</button><button data-view="mobility">Mobility</button><button data-view="sleep">Sleep</button><button data-view="reminders">Reminders</button><button data-view="history">History &amp; backup</button>
-</nav><p class="local-info">Logs save in this browser.<br>Back them up in History.</p></aside>
-<main id="content" tabindex="-1"></main></div>
-<dialog id="editor" aria-labelledby="dialog-title"></dialog><div id="toast" role="status" hidden></div>
-</body></html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f8f6ef" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta
+      name="description"
+      content="A field guide and personal log for training, food, mobility and sleep."
+    />
+    <title>Routine Log</title>
+    <link rel="stylesheet" href="app.css?v=3" />
+    <script defer src="data.js?v=3"></script>
+    <script defer src="reference.js?v=3"></script>
+    <script defer src="recipe-builder.js?v=3"></script>
+    <script defer src="tracking.js?v=3"></script>
+    <script defer src="app.js?v=3"></script>
+    <script defer src="library.js?v=3"></script>
+    <script defer src="notebook.js?v=3"></script>
+    <script defer src="events.js?v=3"></script>
+  </head>
+  <body>
+    <a href="#content" class="skip">Skip to content</a>
+    <header class="mast">
+      <div class="mast-inner">
+        <a class="brand" href="#library"
+          ><span class="mark" aria-hidden="true"><i></i></span>Routine Log</a
+        >
+        <nav id="nav" aria-label="Main navigation">
+          <a href="#library">Field guide</a><a href="#routines">My routines</a><a href="#log">Logbook</a
+          ><a href="#reminders">Reminders</a>
+        </nav>
+        <button type="button" class="quick" data-action="quick-entry">
+          <span aria-hidden="true">＋</span> Log entry
+        </button>
+      </div>
+    </header>
+    <main id="content" tabindex="-1"></main>
+    <footer>
+      <span>Routine Log</span><a href="#history">History &amp; backup</a
+      ><button type="button" onclick="window.print()">Print this view</button>
+    </footer>
+    <dialog id="editor" aria-labelledby="dialog-title"></dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
