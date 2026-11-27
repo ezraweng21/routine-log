@@ -114,7 +114,7 @@ const extraRecipes = [
     'Use the main meal you have at home. Add an easy side such as rice, bread, yogurt, or fruit as needed.'
   ]
 ];
-const standardRecipes = [...DATA.meals, ...extraRecipes];
+const standardRecipes = cookbookRows([...DATA.meals, ...extraRecipes]);
 
 function emptyCheckIn() {
   return { weight: null, unit: null, energy: '', appetite: '', note: '' };
@@ -160,7 +160,15 @@ function normalizeRecipes(raw) {
       return [];
     seen.add(id);
     return [
-      [id, slot, clean(name), clean(description, 700), normalizeNutrition(values), normalizeBatch(recipe[5])]
+      [
+        id,
+        slot,
+        clean(name),
+        clean(description, 700),
+        normalizeNutrition(values),
+        normalizeBatch(recipe[5]),
+        Object.hasOwn(cookbooks, recipe[6]) ? recipe[6] : null
+      ]
     ];
   });
 }
@@ -300,6 +308,7 @@ function openRecipeEditor(id = '') {
     m ? 'Edit recipe' : 'Add a recipe',
     `<form data-form="edit-recipe" data-id="${m?.[0] ?? ''}" class="stack">
     ${textField('Recipe name', 'name', m?.[2] ?? '', 'My chicken bowl')}${foodSlotField(m?.[1] ?? 'Anytime')}
+    ${radios('Cookbook', 'book', ['Unfiled', ...Object.values(cookbooks).map((b) => b.name)], cookbooks[m?.[6] || (id ? '' : collection)]?.name || 'Unfiled')}
     ${notesField('Ingredients and directions', 'description', m?.[3] ?? '', 700, 3)}
     ${builderPanel(m?.[5])}
     <div id="manual-macros">${nutritionFields(normalizeNutrition(m?.[4]))}</div>
@@ -382,7 +391,8 @@ function saveRecipe(data, id) {
     name,
     clean(data.get('description'), 700),
     batch ? batchValues(batch) : formNutrition(data),
-    batch
+    batch,
+    Object.keys(cookbooks).find((key) => cookbooks[key].name === data.get('book')) || null
   ];
   if (index < 0) state.recipes.push(recipe);
   else {

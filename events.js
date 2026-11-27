@@ -26,7 +26,13 @@ function route() {
     main.focus();
     return;
   }
-  const [tab, part] = location.hash.slice(1).split('/');
+  const [tab, part, sub] = location.hash.slice(1).split('/');
+  collection =
+    tab === 'library' &&
+    ((part === 'strength' && (sub === 'exercises' || Object.hasOwn(splitPlans, sub))) ||
+      (part === 'recipes' && (sub === 'all' || Object.hasOwn(cookbooks, sub))))
+      ? sub
+      : '';
   view = ['routines', 'log', 'reminders', 'history'].includes(tab) ? tab : 'library';
   subject = view === 'library' && (Object.hasOwn(subjects, part) || part === 'saved') ? part : '';
   logTab = view === 'log' && Object.hasOwn(logSections, part) ? part : 'overview';
@@ -153,6 +159,22 @@ document.addEventListener('click', (event) => {
     case 'guide':
       openDialog(subjects[id].name + ' guide', sectionGuide(id));
       break;
+    case 'use-split':
+    case 'draft-split': {
+      const [key, index] = id.split('/'),
+        item = splitPlans[key]?.days[Number(index)];
+      if (!item) return;
+      const [title, ids] = item;
+      if (action === 'draft-split') {
+        buildDraft('', '', { name: splitPlans[key].name + ' · ' + title, ids });
+        break;
+      }
+      openDialog(
+        'Use ' + title,
+        `<form class="stack" data-form="split-date" data-id="${esc(id)}"><label class="field-label">Workout date<input class="input" type="date" name="date" value="${focusDate}" required></label><p class="note">Add these exercises to your workout. Record sets as you complete them.</p>${dialogButtons('Add exercises')}</form>`
+      );
+      break;
+    }
     case 'use-entry':
       useEntry(id);
       break;
@@ -604,6 +626,18 @@ document.addEventListener('submit', (event) => {
       facet = '';
       message = 'Exercise saved.';
       break;
+    }
+    case 'split-date': {
+      const [key, index] = id.split('/'),
+        item = splitPlans[key]?.days[Number(index)],
+        date = data.get('date');
+      if (!item || !validDate(date)) return;
+      focusDate = date;
+      const workouts = changeDay().workout;
+      for (const exerciseId of item[1])
+        if (!workouts.some((e) => e.id === exerciseId)) workouts.push({ id: exerciseId, sets: [] });
+      savedGo('log/strength', 'Workout ready for ' + checkInDateLabel(date) + '.');
+      return;
     }
     case 'unit':
       state.unit = data.get('unit') === 'kg' ? 'kg' : 'lb';

@@ -2,7 +2,7 @@
 const subjects = {
   strength: {
     name: 'Strength',
-    intro: 'Exercises by muscle group and equipment.',
+    intro: 'Training splits, exercise form and muscle coverage.',
     source: ['ACE exercise library', 'https://www.acefitness.org/resources/everyone/exercise-library/'],
     guide: [
       [
@@ -21,7 +21,7 @@ const subjects = {
   },
   recipes: {
     name: 'Recipes',
-    intro: 'Meal ideas, ingredients and preparation.',
+    intro: 'The bulking kitchen and learn-to-cook collection.',
     source: [
       'FDA guide to serving sizes',
       'https://www.fda.gov/food/nutrition-facts-label/serving-size-nutrition-facts-label'

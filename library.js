@@ -75,13 +75,15 @@ function indexEntries() {
       id: e.id,
       name: e.name,
       subject: 'strength',
-      group: e.group,
+      group: muscleWork[e.id] ? regionText(muscleWork[e.id].primary) : e.group,
       text: e.cue,
       tag: equipment[e.id] || (e.id.startsWith('x') ? 'Custom' : 'Bodyweight')
     })),
-    ...recipes().map(([id, group, name, text, nutrition, batch]) => ({
+    ...recipes().map(([id, group, name, text, nutrition, batch, book]) => ({
       id,
       group,
+      book,
+      tag: cookbooks[book]?.name,
       name,
       text,
       nutrition: normalizeNutrition(nutrition),
@@ -114,7 +116,7 @@ function libraryHome() {
  <div class="subject-grid">${Object.entries(subjects)
    .map(
      ([key, v]) =>
-       `<a class="subject ${key}" href="#library/${key}"><span class="ink">${icon(key, 26)}</span><div><h3>${v.name}</h3><p>${v.intro}</p></div><span class="row-end">${icon('arrow', 19)}</span></a>`
+       `<a class="subject ${key}" href="#library/${key}"><img class="subject-photo" src="assets/subjects/${key}.webp" width="150" height="110" loading="lazy" alt=""><div><h3>${v.name}</h3><p>${v.intro}</p></div><span class="row-end">${icon('arrow', 19)}</span></a>`
    )
    .join('')}</div></section>
  <div id="results"></div>`;
@@ -126,6 +128,7 @@ function sectionGuide(key) {
 }
 function renderLibrary() {
   if (!subject) return libraryHome();
+  if (subject === 'strength' || subject === 'recipes') return collectionPage();
   const s = subjects[subject],
     saved = subject === 'saved';
   return `<a class="back" href="#library">← Field guide</a><div class="page-head"><div><h1>${saved ? 'Saved entries' : s.name}</h1><p class="sub">${saved ? 'Your bookmarks from across the field guide.' : s.intro}</p></div><div class="buttons">${s ? button('Read the guide', 'guide', subject) : ''}${subject === 'recipes' ? button('Add recipe', 'recipe-edit', '', 'primary') : subject === 'strength' ? button('New exercise', 'custom-exercise', '', 'primary') : s && subject !== 'foods' ? button('Add entry', 'custom-reference', subject, 'primary') : ''}</div></div>
@@ -135,7 +138,7 @@ function filters(values, active, action) {
   return `<div class="filters">${values.map((v) => `<button class="chip" type="button" data-action="${action}" data-id="${esc(v)}" aria-pressed="${v === active}">${esc(v)}</button>`).join('')}</div>`;
 }
 function indexRows(entries) {
-  return `<div class="index-list">${entries.map((e) => `<div class="index-row"><button class="entry-link" data-action="entry" data-id="${esc(e.id)}"><span class="mini-ink ${e.subject}">${icon(e.subject, 17)}</span><span><b>${esc(e.name)}</b><small>${esc([subjects[e.subject].name, e.group, e.tag].filter(Boolean).join(' · '))}</small></span></button><button class="bookmark" data-action="bookmark" data-id="${esc(e.id)}" aria-label="${state.saved.includes(e.id) ? 'Unsave' : 'Save'} ${esc(e.name)}" aria-pressed="${state.saved.includes(e.id)}">${icon('saved', 18)}</button></div>`).join('')}</div>`;
+  return `<div class="index-list">${entries.map((e) => `<div class="index-row"><button class="entry-link" data-action="entry" data-id="${esc(e.id)}">${e.subject === 'strength' && muscleWork[e.id] ? `<span class="lift-thumb">${mapImage(muscleWork[e.id].primary, muscleWork[e.id].secondary, e.id)}</span>` : e.subject === 'recipes' && foodPictures[e.id] ? `<span class="row-dish">${dishPhoto(e.id)}</span>` : `<span class="mini-ink ${e.subject}">${icon(e.subject, 17)}</span>`}<span><b>${esc(e.name)}</b><small>${esc([subjects[e.subject].name, e.group, e.tag].filter(Boolean).join(' · '))}</small></span></button><button class="bookmark" data-action="bookmark" data-id="${esc(e.id)}" aria-label="${state.saved.includes(e.id) ? 'Unsave' : 'Save'} ${esc(e.name)}" aria-pressed="${state.saved.includes(e.id)}">${icon('saved', 18)}</button></div>`).join('')}</div>`;
 }
 function updateLibrary() {
   if (view !== 'library') return;
@@ -149,20 +152,41 @@ function updateLibrary() {
     results.innerHTML = '';
     return;
   }
+  const collectionHome = document.querySelector('#collection-home');
+  if (collectionHome) {
+    collectionHome.hidden = !!search;
+    if (!search) {
+      results.innerHTML = '';
+      document.querySelector('#facets').innerHTML = '';
+      return;
+    }
+  }
   const pool =
     subject === 'foods'
       ? foodIndex
       : subject === 'saved'
         ? state.saved.map(entryFor).filter(Boolean)
         : subject
-          ? all.filter((e) => e.subject === subject)
+          ? all.filter(
+              (e) =>
+                e.subject === subject &&
+                (subject !== 'recipes' || !Object.hasOwn(cookbooks, collection) || e.book === collection)
+            )
           : all.concat(foodIndex);
   const facetBox = document.querySelector('#facets');
   if (facetBox) {
     const groups =
       subject === 'saved'
         ? [...new Set(pool.map((e) => subjects[e.subject].name))]
-        : [...new Set(pool.map((e) => e.group))];
+        : subject === 'strength'
+          ? [
+              ...new Set(
+                pool.flatMap((e) =>
+                  muscleWork[e.id] ? muscleWork[e.id].primary.map((k) => regionNames[k]) : [e.group]
+                )
+              )
+            ]
+          : [...new Set(pool.map((e) => e.group))];
     const mine = pool.some((e) => e.id.startsWith('x')) && subject !== 'saved' ? ['My entries'] : [];
     facetBox.innerHTML = filters([...new Set(['All', ...mine, ...groups.sort()])], facet || 'All', 'facet');
   }
@@ -172,10 +196,25 @@ function updateLibrary() {
     if (
       facet &&
       facet !== 'My entries' &&
-      facet !== (subject === 'saved' ? subjects[e.subject].name : e.group)
+      !(subject === 'strength' && muscleWork[e.id]
+        ? muscleWork[e.id].primary.map((k) => regionNames[k]).includes(facet)
+        : facet === (subject === 'saved' ? subjects[e.subject].name : e.group))
     )
       return false;
-    const hay = [e.name, e.text, e.tag, e.group, subjects[e.subject].name].join(' ').toLowerCase();
+    const dish = curatedDishes.get(e.id),
+      muscles = muscleWork[e.id];
+    const hay = [
+      e.name,
+      e.text,
+      e.tag,
+      e.group,
+      subjects[e.subject].name,
+      dish?.skill,
+      dish?.ingredients.map((a) => a[0]).join(' '),
+      muscles ? regionText([...muscles.primary, ...muscles.secondary]) : ''
+    ]
+      .join(' ')
+      .toLowerCase();
     return terms.every((t) => hay.includes(t));
   });
   if (search) {
@@ -193,7 +232,7 @@ function updateLibrary() {
         ? `<p class="note">Food database could not load. ${button('Retry', 'retry-foods')}</p>`
         : '<p class="note">Loading USDA foods…</p>'
       : '';
-  results.innerHTML = `<div class="section-head"><h2>${subject ? 'Entries' : 'Search results'}</h2><span class="count" role="status">${matches.length.toLocaleString()} ${matches.length === 1 ? 'entry' : 'entries'}</span></div>${foodMsg}${matches.length ? indexRows(matches.slice(0, limit)) : `<p class="empty">${subject === 'saved' && !search ? 'Use the bookmark beside an entry to save it here.' : 'No matches. Try a shorter search or a different filter.'}</p>`}${matches.length > limit ? button('Show more entries', 'more', '', 'gap') : ''}`;
+  results.innerHTML = `<div class="section-head"><h2>${subject === 'recipes' ? 'Recipes' : subject === 'strength' ? 'Exercises' : subject ? 'Entries' : 'Search results'}</h2><span class="count" role="status">${matches.length.toLocaleString()} ${matches.length === 1 ? 'entry' : 'entries'}</span></div>${foodMsg}${matches.length ? (subject === 'recipes' ? recipeGrid : indexRows)(matches.slice(0, limit)) : `<p class="empty">${subject === 'saved' && !search ? 'Use the bookmark beside an entry to save it here.' : 'No matches. Try a shorter search or a different filter.'}</p>`}${matches.length > limit ? button('Show more entries', 'more', '', 'gap') : ''}`;
 }
 function entryDetail(id) {
   const e = entryFor(id);
@@ -217,7 +256,7 @@ function entryDetail(id) {
     : '';
   openDialog(
     e.name,
-    `<p class="micro">${esc([subjects[e.subject].name, e.group, e.tag].filter(Boolean).join(' · '))}</p>${e.text ? `<p class="entry-text">${esc(e.text)}</p>` : ''}${e.batch ? `<div><h3>Ingredients · ${formatAmount(e.batch.yield)} servings per batch</h3>${e.batch.parts.map((p) => `<p>${formatAmount(p.grams)} g · ${esc(p.name)}</p>`).join('')}</div>` : ''}${nutrition}${source}
+    `<p class="micro">${esc([subjects[e.subject].name, e.group, e.tag].filter(Boolean).join(' · '))}</p>${isRecipe ? recipeBody(e) : (e.subject === 'strength' ? figureFor(id) : '') + (e.text ? `<p class="entry-text">${esc(e.text)}</p>` : '')}${e.batch ? `<div><h3>Ingredients · ${formatAmount(e.batch.yield)} servings per batch</h3>${e.batch.parts.map((p) => `<p>${formatAmount(p.grams)} g · ${esc(p.name)}</p>`).join('')}</div>` : ''}${nutrition}${curatedDishes.has(id) ? '<p class="micro">Estimates use ingredient weights and batch yield. <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA food data ↗</a></p>' : ''}${source}
  <div class="buttons">${button(actions[e.subject], 'use-entry', id, 'primary')}${button('Add to routine', 'routine-pick', id)}${button(state.saved.includes(id) ? 'Unsave' : 'Save entry', 'bookmark', id)}${isRecipe && id.startsWith('x') ? button('Edit recipe', 'recipe-edit', id) : state.references.some((r) => r.id === id) ? button('Edit entry', 'custom-reference', id) : ''}</div>`
   );
 }

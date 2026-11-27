@@ -89,12 +89,16 @@ function foodLog() {
 }
 function workoutLog() {
   const entries = day().workout;
-  return frame(
-    'Workout sets',
-    entries.length
-      ? entries.map(workoutEntry).join('')
-      : empty('Choose an exercise to start a session. Your logged sets will appear here.'),
-    button('Unit · ' + state.unit, 'unit') + subjectLink('strength', 'Find exercise')
+  return (
+    frame(
+      'Workout sets',
+      entries.length
+        ? entries.map(workoutEntry).join('')
+        : empty('Choose an exercise to start a session. Your logged sets will appear here.'),
+      button('Unit · ' + state.unit, 'unit') +
+        subjectLink('strength/exercises', 'Find exercise') +
+        subjectLink('strength', 'Browse splits')
+    ) + recentCoverage()
   );
 }
 function mobilityLog() {
@@ -190,9 +194,13 @@ function renderHistory() {
 function renderRoutines() {
   return `${pageTitle('My routines', 'Reusable checklists you can start whenever you choose.', button('Create routine', 'routine-edit', '', 'primary'))}${state.routines.length ? `<div class="routine-grid">${state.routines.map((r) => `<article class="card"><h2>${esc(r.name)}</h2>${r.note ? `<p>${esc(r.note)}</p>` : ''}<ol>${r.steps.map((s) => `<li>${esc(s.name)}</li>`).join('')}</ol><div class="buttons">${button('Start routine', 'routine-start', r.id, 'primary')}${button('Edit', 'routine-edit', r.id)}</div></article>`).join('')}</div>` : `<div class="empty-page"><h2>Your first routine</h2><p>Give it a name, write your own steps or pick entries from the field guide. Start it on any day you like.</p>${button('Create a routine', 'routine-edit')}</div>`}`;
 }
-function buildDraft(id, ref = '') {
+function buildDraft(id, ref = '', template = null) {
   const existing = state.routines.find((r) => r.id === id);
   draft = existing ? structuredClone(existing) : { id: newId(), name: '', note: '', steps: [] };
+  if (template) {
+    draft.name = template.name;
+    draft.steps = template.ids.map((id) => ({ id: newId(), name: exercise(id).name, ref: id }));
+  }
   const e = entryFor(ref);
   if (e && !draft.steps.some((s) => s.ref === ref)) draft.steps.push({ id: newId(), name: e.name, ref });
   openDialog(
