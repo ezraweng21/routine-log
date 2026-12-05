@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#f5f3ec" />
+    <title>Design board · Routine Log</title>
+    <link rel="stylesheet" href="board.css" />
+    <script defer src="../guide-assets.js"></script>
+    <script defer src="../cookbooks.js"></script>
+    <script defer src="../calisthenics.js"></script>
+    <script defer src="board.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="wrap mast-inner">
+        <a href="../" class="wordmark">Routine Log</a><span>Design preview</span
+        ><a href="#feedback" id="pick-link">Your picks (0) ↓</a>
+      </div>
+    </header>
+    <main class="wrap">
+      <header class="intro">
+        <h1>Design board</h1>
+        <p>Try each idea. Keep the pieces you’d want in your tracker, then copy your picks back to chat.</p>
+      </header>
+      <div class="board" id="concepts">
+        <article class="card atlas" id="atlas">
+          <header class="card-head">
+            <h2>Muscle atlas</h2>
+            <button
+              class="keep"
+              data-keep="atlas"
+              type="button"
+              aria-pressed="false"
+              aria-label="Keep muscle atlas"
+            >
+              ＋ Keep
+            </button>
+          </header>
+          <p class="sub">Choose a region to find a movement.</p>
+          <div id="atlas-demo"></div>
+          <footer>
+            <a href="https://musclewiki.com/" target="_blank" rel="noopener">Reference · MuscleWiki ↗</a>
+          </footer>
+        </article>
+        <article class="card form" id="form">
+          <header class="card-head">
+            <h2>Movement cards</h2>
+            <button
+              class="keep"
+              data-keep="form"
+              type="button"
+              aria-pressed="false"
+              aria-label="Keep movement cards"
+            >
+              ＋ Keep
+            </button>
+          </header>
+          <p class="sub">Study one rep or follow a skill progression.</p>
+          <div id="form-demo"></div>
+          <footer>
+            <a href="https://www.hybridcalisthenics.com/cardindex" target="_blank" rel="noopener"
+              >Reference · Hybrid Calisthenics ↗</a
+            >
+          </footer>
+        </article>
+        <article class="card log" id="log">
+          <header class="card-head">
+            <h2>Set logger</h2>
+            <button
+              class="keep"
+              data-keep="log"
+              type="button"
+              aria-pressed="false"
+              aria-label="Keep set logger"
+            >
+              ＋ Keep
+            </button>
+          </header>
+          <p class="sub">Try logging between sets with a previous result in view.</p>
+          <div id="log-demo"></div>
+          <footer>
+            <a href="https://www.hevyapp.com/features/track-workouts/" target="_blank" rel="noopener"
+              >Reference · Hevy ↗</a
+            >
+          </footer>
+        </article>
+        <article class="card kitchen" id="kitchen">
+          <header class="card-head">
+            <h2>Recipe shelf</h2>
+            <button
+              class="keep"
+              data-keep="kitchen"
+              type="button"
+              aria-pressed="false"
+              aria-label="Keep recipe shelf"
+            >
+              ＋ Keep
+            </button>
+          </header>
+          <p class="sub">Pick a dish by its photo, then open the cooking steps.</p>
+          <div id="kitchen-demo"></div>
+          <footer>
+            <a href="https://www.budgetbytes.com/creamy-tomato-spinach-pasta/" target="_blank" rel="noopener"
+              >Reference · Budget Bytes ↗</a
+            >
+          </footer>
+        </article>
+      </div>
+      <section id="feedback" class="feedback" aria-labelledby="feedback-title">
+        <div>
+          <h2 id="feedback-title">Your picks</h2>
+          <p id="pick-summary">Keep any ideas above.</p>
+        </div>
+        <div class="feedback-form">
+          <label for="comments">What would you keep, change, or combine?</label
+          ><textarea
+            id="comments"
+            rows="2"
+            maxlength="1800"
+            placeholder="I like the body map. For recipes, I want…"
+          ></textarea>
+          <div class="feedback-actions">
+            <button type="button" id="copy">Copy feedback</button
+            ><span id="feedback-status" role="status"></span>
+          </div>
+          <textarea id="copy-manual" rows="4" aria-label="Feedback to copy" readonly hidden></textarea>
+        </div>
+      </section>
+      <footer class="credits">
+        <span
+          >Movement art by <a href="https://github.com/everkinetic/data">Greg Priday / Everkinetic</a> ·
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Body geometry from
+          <a href="../assets/body-model-license.txt">react-body-highlighter (MIT)</a>.</span
+        ><a href="../">Open Routine Log ↗</a>
+      </footer>
+    </main>
+    <dialog id="detail" aria-labelledby="dialog-title">
+      <form method="dialog"><button aria-label="Close details">Close ×</button></form>
+      <div id="detail-content"></div>
+    </dialog>
+    <noscript
+      >Enable JavaScript to try the four previews. Each card links to a live design reference.</noscript
+    >
+  </body>
+</html>
