@@ -2,6 +2,10 @@
 
 A searchable field guide and an optional personal logbook. The six collections cover strength, recipes, USDA foods, mobility, sleep and check-ins. A fresh browser starts with an empty logbook, routine collection and reminder list.
 
+**[Open Routine Log](https://ezraweng21.github.io/routine-log/)**
+
+Start with a guide, save an exercise or recipe, or set up a routine to use again. Your entries are stored in your browser, and **History & backup** lets you export a copy.
+
 ## Using the app
 
 - Search across the field guide or browse one subject. Each collection has its own guide. Bookmark any entry or add it to a reusable routine alongside your own checklist steps.
@@ -10,9 +14,17 @@ A searchable field guide and an optional personal logbook. The six collections c
 - Keep an untimed reminder or choose weekdays and a time for an alert. Timed alerts appear while the page is open. To receive calendar alerts on a phone, import the exported calendar and enable notifications there.
 - Use History & backup for a JSON backup, restore or workout CSV. Browser print is available in the footer.
 
+## Run locally
+
+From the repository root, run the command below and open [the local site](http://localhost:8000/). The project uses plain HTML, CSS, and JavaScript.
+
+```sh
+python -m http.server 8000
+```
+
 ## Hosting and storage
 
-Serve the repository root over HTTP. GitHub Pages publishes it as a static project site, with relative asset URLs and no build step. Static reference files, fonts and cover photography are delivered with the site. Personal entries live in browser local storage on this origin. Export a backup to transfer them to another browser or device.
+GitHub Pages publishes the root of `main` as a static project site. The site ships its reference data, fonts, and cover images with relative paths. Personal entries live in browser local storage for the site's origin. Export a backup to transfer them to another browser or device.
 
 On first use with older data, the app reads the original `routine-log.v1` key. Changes save under `routine-log.v2`. Existing logs and custom records carry over. Original scheduling settings are archived in the backup. Unedited built-in schedules are retired. Previously created checklists become on-demand routines.
 
