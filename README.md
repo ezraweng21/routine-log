@@ -6,6 +6,10 @@ A searchable field guide and an optional personal logbook. The six collections c
 
 Start with a guide, save an exercise or recipe, or set up a routine to use again. Your entries are stored in your browser, and **History & backup** lets you export a copy.
 
+## Why I built this
+
+I built Routine Log because I wanted to take my routines seriously and stay consistent. Keeping my routines and logs in one place makes it easier to see what I actually did and pick up where I left off.
+
 ## Using the app
 
 - Search across the field guide or browse one subject. Each collection has its own guide. Bookmark any entry or add it to a reusable routine alongside your own checklist steps.
