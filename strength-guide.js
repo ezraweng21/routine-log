@@ -256,7 +256,7 @@ function recentCoverage() {
   );
 }
 function splitNavigation() {
-  return `<nav class="tabs" aria-label="Strength sections"><a href="#library/strength" ${collection !== 'exercises' && collection !== 'calisthenics' ? 'aria-current="page"' : ''}>Training splits</a><a href="#library/strength/calisthenics" ${collection === 'calisthenics' ? 'aria-current="page"' : ''}>Calisthenics</a><a href="#library/strength/exercises" ${collection === 'exercises' ? 'aria-current="page"' : ''}>Exercise library</a></nav>`;
+  return `<nav class="tabs" aria-label="Strength sections"><a href="#library/strength" ${collection !== 'exercises' && collection !== 'calisthenics' ? 'aria-current="page"' : ''}>Training splits</a><a href="#library/strength/calisthenics" ${collection === 'calisthenics' ? 'aria-current="page"' : ''}>Calisthenics</a><a href="#library/strength/exercises" ${collection === 'exercises' ? 'aria-current="page"' : ''}>Exercise library</a><a href="exercise-picker/">Home exercise picker ↗</a></nav>`;
 }
 function splitIndex() {
   return `<div class="editor-note"><h2>Which split should I use?</h2><p>For two or three lifting days, start with full-body A/B. Each visit covers both halves of the body, so a missed visit still leaves you with a balanced session. In studies of adults, splits and full-body training produced similar gains when total training volume was matched. <a href="${splitStudy}" target="_blank" rel="noopener">Read the research ↗</a></p></div>

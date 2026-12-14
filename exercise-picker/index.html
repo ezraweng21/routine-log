@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <meta name="theme-color" content="#f4f2e9" />
+    <title>Home Exercise Picker · Routine Log</title>
+    <link rel="stylesheet" href="picker.css" />
+    <script defer src="../guide-assets.js"></script>
+    <script defer src="catalog.js"></script>
+    <script defer src="motion.js"></script>
+    <script defer src="picker.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="wrap mast-inner">
+        <a class="brand" href="../#library/strength">Routine Log</a
+        ><button class="picks-link" type="button" id="open-picks">
+          My shortlist <span id="pick-count">0</span>
+        </button>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="title">
+        <div>
+          <h1>Home exercise picker</h1>
+          <p>Explore the Arnold split and shortlist the moves you want to try.</p>
+        </div>
+        <a href="#ranking">How exercises are ranked ↓</a>
+      </div>
+      <nav id="split" class="split" aria-label="Arnold split sessions"></nav>
+      <div class="explore">
+        <section class="library" id="catalog" aria-label="Exercise catalog">
+          <label class="search"
+            ><span>Search this session</span
+            ><input type="search" id="search" placeholder="e.g. floor press or lats" autocomplete="off"
+          /></label>
+          <div id="gear" class="filters" aria-label="Filter by equipment" role="group"></div>
+          <nav id="groups" class="groups" aria-label="Muscle categories"></nav>
+          <div id="results"></div>
+        </section>
+        <section class="detail" id="detail" aria-labelledby="move-name">
+          <div class="stage">
+            <div class="stage-head"><span id="move-group"></span><span id="move-gear"></span></div>
+            <canvas id="demo" width="600" height="340" role="img"></canvas>
+            <div class="transport">
+              <button type="button" id="play" aria-pressed="false">▶ Play</button>
+              <label class="scrub"
+                ><span class="sr">Position in rep</span
+                ><input id="position" type="range" min="0" max="100" value="0"
+              /></label>
+              <button type="button" id="speed" aria-pressed="false">1×</button>
+            </div>
+            <div class="phase" id="phase"></div>
+          </div>
+          <div id="info"></div>
+        </section>
+      </div>
+      <section class="ranking" id="ranking">
+        <h2>How the order works</h2>
+        <p>
+          Within each category, <b>High yield</b> comes first. These moves train the target directly and give
+          you a clear way to make reps harder with home equipment. <b>Alternatives</b> offer a different grip,
+          stance, load, or difficulty. <b>Skill &amp; setup</b> covers drills and more demanding variations. The
+          order is a practical starting point for browsing. Your best fit depends on available resistance,
+          comfortable range of motion, and what you can progress.
+        </p>
+        <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823/" target="_blank" rel="noopener"
+          >ACSM review on resistance training and muscle growth ↗</a
+        >
+      </section>
+    </main>
+    <dialog id="shortlist" aria-labelledby="shortlist-title">
+      <div class="dialog-head">
+        <h2 id="shortlist-title">My shortlist</h2>
+        <form method="dialog"><button type="submit" aria-label="Close shortlist">×</button></form>
+      </div>
+      <div id="saved-list"></div>
+      <div class="dialog-foot">
+        <button id="copy-picks" type="button">Copy shortlist</button><span id="copy-status" role="status"></span
+        ><textarea hidden id="copy-field" readonly aria-label="Shortlist to copy"></textarea>
+      </div>
+    </dialog>
+    <footer class="wrap bottom">
+      <a href="../#library/strength">Routine Log · Strength</a
+      ><span
+        >Motion diagrams are schematic. Muscle maps use
+        <a href="../assets/body-model-license.txt">MIT-licensed body geometry</a>.</span
+      >
+    </footer>
+    <div id="announce" class="sr" role="status"></div>
+  </body>
+</html>
